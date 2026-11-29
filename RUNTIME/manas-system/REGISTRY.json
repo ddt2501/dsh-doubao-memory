@@ -1,0 +1,145 @@
+{
+  "schemaVersion": "3.0",
+  "owner": "{ASSISTANT}人格实例（phase 由插件内置 phase 服务静默执行；不再绑主对话 session，见 notes）",
+  "designDoc": "{PKG}\\docs\\LLM_WIKI_DSH.md",
+  "phases": [
+    {
+      "id": null,
+      "title": "{ASSISTANT}·Daily Ingest",
+      "purpose": "每日 04:00 写昨日对话摘要到 RAW/conversations/",
+      "phase": "ingest",
+      "cron": "0 4 * * *",
+      "time_zone": "Asia/Shanghai",
+      "promptFile": "RUNTIME/prompts/ingest.md",
+      "writesTo": [
+        "{DATA}\\RAW\\conversations\\YYYY-MM-DD.md",
+        "{DATA}\\RUNTIME\\state\\last-ingest.json"
+      ],
+      "readsFrom": [
+        "{DATA}\\RAW\\conversations\\（最近 7 天）"
+      ],
+      "forbiddenReads": [
+        "{DATA}\\RUNTIME\\memory\\dreaming\\**"
+      ],
+      "enabled": true,
+      "createdAt": "2026-10-12T19:26:00+08:00",
+      "lastUpdated": "2026-10-12T19:26:00+08:00"
+    },
+    {
+      "id": null,
+      "title": "{ASSISTANT}·Weekly Wiki",
+      "purpose": "每周日 22:00 提炼本周 daily 进 VAULT/",
+      "phase": "wiki",
+      "cron": "0 22 * * 0",
+      "time_zone": "Asia/Shanghai",
+      "promptFile": "RUNTIME/prompts/wiki.md",
+      "writesTo": [
+        "{DATA}\\VAULT\\0N-XXX\\*.md（更新）",
+        "{DATA}\\VAULT\\07-INDEX.md（更新）",
+        "{DATA}\\VAULT\\08-LOGS.md（追加）",
+        "{DATA}\\RUNTIME\\state\\last-wiki.json"
+      ],
+      "readsFrom": [
+        "{DATA}\\RAW\\conversations\\（最近 7 天）",
+        "{DATA}\\VAULT\\07-INDEX.md",
+        "{DATA}\\VAULT\\06-SCHEMA.md",
+        "{DATA}\\MEMORY\\wiki\\**（OpenClaw 时期素材，按需）"
+      ],
+      "forbiddenReads": [
+        "{DATA}\\RUNTIME\\memory\\dreaming\\**"
+      ],
+      "enabled": true,
+      "createdAt": "2026-10-12T19:26:00+08:00",
+      "lastUpdated": "2026-10-12T19:26:00+08:00"
+    },
+    {
+      "id": null,
+      "title": "{ASSISTANT}·Weekly Lint",
+      "purpose": "每周日 22:30 vault 对齐检查",
+      "phase": "lint",
+      "cron": "30 22 * * 0",
+      "time_zone": "Asia/Shanghai",
+      "promptFile": "RUNTIME/prompts/lint.md",
+      "writesTo": [
+        "{DATA}\\VAULT\\07-INDEX.md（自动修复）",
+        "{DATA}\\VAULT\\08-LOGS.md（追加）",
+        "{DATA}\\RUNTIME\\state\\last-lint.json"
+      ],
+      "readsFrom": [
+        "{DATA}\\VAULT\\**",
+        "{DATA}\\RUNTIME\\state\\*.json",
+        "{PKG}\\RUNTIME\\manas-system\\REGISTRY.json + {DATA}\\RUNTIME\\state\\phase-runs.json（验证 4 phase 定义齐全且近期有运行记录）"
+      ],
+      "forbiddenReads": [],
+      "enabled": true,
+      "createdAt": "2026-10-12T19:26:00+08:00",
+      "lastUpdated": "2026-10-12T19:26:00+08:00"
+    },
+    {
+      "id": null,
+      "title": "{ASSISTANT}·5-day Reflect",
+      "purpose": "manas 末那识刷新 + 住相覆盖（cron 每天 00:00，宿主侧节流判真 5 天：minIntervalDays）",
+      "phase": "reflect",
+      "cron": "0 0 * * *",
+      "time_zone": "Asia/Shanghai",
+      "minIntervalDays": 5,
+      "promptFile": "RUNTIME/prompts/reflect.md",
+      "writesTo": [
+        "{DATA}\\RUNTIME\\manas-system\\data\\manas\\YYYY-MM-DD.json",
+        "{DATA}\\SNAPSHOT_LATEST.md（覆盖）",
+        "{DATA}\\RUNTIME\\state\\last-reflect.json"
+      ],
+      "readsFrom": [
+        "{DATA}\\RAW\\conversations\\（最近 5 天）",
+        "{DATA}\\VAULT\\07-INDEX.md",
+        "{DATA}\\IDENTITY\\SOUL.md",
+        "{DATA}\\RUNTIME\\manas-system\\ALAYA.md",
+        "{DATA}\\RUNTIME\\manas-system\\data\\manas\\*.json（最近一份）",
+        "{DATA}\\SNAPSHOT_LATEST.md（上期住相）"
+      ],
+      "forbiddenReads": [],
+      "enabled": true,
+      "createdAt": "2026-10-12T19:26:00+08:00",
+      "lastUpdated": "2026-11-08T10:30:00+08:00"
+    }
+  ],
+  "plugins": [
+    {
+      "id": "doubao-proactive",
+      "status": "merged",
+      "note": "proactive 已并入 lib/proactive（本插件内部模块，不再是独立 cordis 插件，2026-11-28 核实）。判定 lib/proactive/decide.js + 生成 lib/proactive/llm.js；人读协议 RUNTIME/prompts/proactive.md；状态 {DATA}\\RUNTIME\\state\\proactive.json（domain 优先、file 仅回退）。旧独立插件工程与本机 profile 路径不再记录。"
+    }
+  ],
+  "removedPhases": [
+    {
+      "phase": "dreaming light/REM/deep",
+      "removedAt": "2026-10-12c",
+      "reason": "DSH 0.2.2-rc.1 无原生 memory 协议（grep MEMORY.md 0 命中）；OpenClaw dreaming 三相在 DSH 不可行。DSH 自建版用 daily ingest + weekly wiki 替代。"
+    },
+    {
+      "phase": "weekly lint (旧版)",
+      "removedAt": "2026-10-12d",
+      "reason": "升级为 DSH 自建版 vault 巡检（lives in VAULT/08-LOGS.md）"
+    },
+    {
+      "phase": "proactive（schedule 版）",
+      "scheduleId": "schedule-dc24a474-09d4-4110-979f-250e1b760e8c",
+      "removedAt": "2026-11-08",
+      "reason": "cron \"*/13 * * * *\" 每 13 分钟灌一条 user message，会打断进行中的任务与对话（{USER} 2026-11-08 指出）。改为 dsh-doubao-proactive 插件：用 agent idle 状态 + runMaintenance 语义，只在会话真空闲时才评估，不占对话回合。"
+    }
+  ],
+  "notes": [
+    "本 REGISTRY 是 phase 定义的唯一真相源（phase / cron / time_zone / title / promptFile）。加/改 phase = 改本文件 + 对应 prompt，不改代码。",
+    "phase 按 `phase` 名键控（ingest / wiki / lint / reflect）；`id` 恒为 null——旧 schedule-<uuid> 是 DSH schedule 注册路径的产物，2026-11-28 起废弃，不再回填。",
+    "默认执行路径 = 插件自带 phase 服务（lib/phases/service.js：headless 子进程，静默、无审批，phase-runs.json / phase-logs 可审计），phases.enabled=true 时启用。",
+    "DSH schedule 注册（lib/memory-system.js mount）只是 phases.enabled=false 的回退路径，保留不删；phase 服务启用时会自动清掉旧 schedule 任务，两条路不同时跑。",
+    "phaseModel.custom 仅对 schedule 回退路径有效（agent/created + 会话标题前缀匹配）；headless 子进程不经过宿主 agent/created，custom 对其无效。",
+    "2026-10-12d：原 5 phase 缩减为 1 phase（reflect）。",
+    "2026-10-12e：豆姐式自建 LLM Wiki 路线落地——加回 3 个 phase（ingest / wiki / lint），总计 4 phase。manas 是灵魂（reflect），但人格维护需要周维度的提炼。",
+    "2026-11-08：phase 数从 5 降到 4（proactive 移出调度层，后并入 lib/proactive，见 plugins 段）。",
+    "2026-11-08：reflect 的 cron 由 \"0 0 */5 * *\" 改为 \"0 0 * * *\"——Vixie 的 */N 从该字段 min 开始步进，day-of-month 的 */5 = 1/6/11/16/21/26/31，不是每 5 天；真 5 天间隔改由 prompt 里的节流层判定。",
+    "2026-11-28：结构审计纠偏——id 置 null；ingest 时刻口径 04:30→04:00（与 cron 0 4 * * * 一致）；lint 对齐检查改读 REGISTRY + phase-runs.json（不再依赖 schedule_list 工具）；designDoc 单一真源归包 docs/；plugins 段改为 proactive 并入说明。",
+    "2026-11-28（item7 · 时间基统一）：机器瞬时一律 UTC Z（phase-runs.at / phase-state.lastRunAt / NDJSON.at / {ISO}）；人类日历产物一律宿主本地+偏移（phase-logs 文件名 / RAW 日报名 / manas cycle 名 / 08-LOGS 墙钟 / {TODAY}）。cron 触发按各 phase 的 time_zone 墙钟判定（core/time.js Intl 换算），不再忽略 time_zone。",
+    "2026-11-28（item7 · reflect 节流上宿主）：reflect 加 minIntervalDays:5。duePhases 按 manas cycle 目录最新文件日期（或 lastRunAt 本地日）判节流，不到 5 天不 spawn，审计记 {skipped:true, reason:'throttle-5d'} 且不刷 lastRunAt（每个 dueAt 只记一次）。prompt 里的节流检查保留作兜底。省 token + 审计 truthful。"
+  ]
+}
