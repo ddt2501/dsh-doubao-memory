@@ -1,0 +1,39 @@
+# ============================================================
+# dsh-doubao-memory —— git 忽略规则（实例模板）
+#
+# 原则：**代码 / 协议 / 提示词 / 记忆（VAULT、RAW）/ 人格文件（IDENTITY）全部进版本库**，
+#      只有「运行时噪声」和「历史档案」不进。
+# 自举（ensureInstance）会把本文件播种进新人格实例；已存在的实例不会被覆盖。
+# ============================================================
+
+# ── 运行时噪声 ──────────────────────────────────────────
+node_modules/
+*.log
+RUNTIME/state/proactive.log
+RUNTIME/state/proactive.log.1
+RUNTIME/state/snapshot-probe.log
+RUNTIME/state/snapshot-probe.log.1
+# 插件自举写的安装清单（机器本地状态）
+RUNTIME/state/instance.json
+RUNTIME/_errors/
+# 运行时状态（实例锁 / 设置页视图 / phase 绑定）——落在 stateDir，不进版本库
+RUNTIME/state/views/
+RUNTIME/state/plugin.owner.json
+RUNTIME/state/.doubao-phase-binding.json
+# 原子写的唯一临时名（statefile.js：${file}.tmp-${pid}-${时间}-${seq}-${rand}）
+*.tmp
+*.tmp-*
+*.bak
+!RUNTIME/manas-system/data/manas/*.json
+
+# ── 本地敏感 ────────────────────────────────────────────
+*.key
+*.pem
+.env
+.env.*
+
+# ── 编辑器 / 系统 ───────────────────────────────────────
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
