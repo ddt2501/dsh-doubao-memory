@@ -1,0 +1,16 @@
+# Data (snapshots/rolling may contain sensitive content - keep under data/ ignored initially)
+data/snapshots/YYYY-*/
+data/rolling/archive/
+data/manas/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
