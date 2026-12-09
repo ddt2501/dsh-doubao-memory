@@ -65,19 +65,19 @@ test('setDevMode / isDevMode 状态切换', () => {
   assert.equal(isDevMode(), false)
 })
 
-test('协调者 SOP 显式规定三角色独立派发', () => {
+test('协调者 SOP 规定分级派发、独立复跑验收与高危 Diff 审计', () => {
   const s = renderCoordinatorSection()
   assert.ok(s.includes('开发子代理'))
-  assert.ok(s.includes('测试/验证子代理'))
   assert.ok(s.includes('审计子代理'))
-  assert.ok(s.includes('不信任开发子代理的自述'))   // 测试独立
-  assert.ok(s.includes('互不污染'))                 // 审计独立
-  assert.ok(s.includes('pwsh'))                     // 主 agent 保留 shell
+  assert.ok(s.includes('不轻信自述'))                 // 独立复跑验收
+  assert.ok(s.includes('不复用开发上下文'))           // 审计独立
+  assert.ok(s.includes('pwsh'))                       // 主 agent 保留 shell
   // ↓ .md 独有内容（兜底文案里没有）：.md 漏打包/被删/损坏时这里必须红，
   //   防止"静默降级到兜底也全绿"（独立审计 2026-11-24）。
+  assert.ok(s.includes('判定级别'), 'SOP 应来自外置 .md（兜底没有「判定级别」）')
   assert.ok(s.includes('拆任务'), 'SOP 应来自外置 .md（兜底没有「拆任务」）')
-  assert.ok(s.includes('验收各方结果'), 'SOP 应来自外置 .md（兜底没有「验收各方结果」）')
-  assert.ok(s.includes('至少各一个独立子代理'), 'SOP 应来自外置 .md（兜底没有「至少各一个独立子代理」）')
+  assert.ok(s.includes('git diff'), 'SOP 应来自外置 .md（兜底没有「git diff」）')
+  assert.ok(!s.includes('至少各一个独立子代理'), '不应再写死全量三角色强制派发')
 })
 
 // ── 审计补漏（2026-11-24 独立审计指出的缺口）──

@@ -20,7 +20,7 @@ Repos: [Gitee](https://gitee.com/hamapiface/dsh-doubao-memory) (China) · [GitHu
 | **Proactive outreach** | Speaks up when silent long enough and the session is idle (energy / time-slot / motive) | on |
 | **Per-turn snapshot** | Injects a first-person "view of this moment" into the system prompt each turn | on |
 | **JitRL** | Learns selection preferences from replies / verified memory (no training, zero extra calls) | on |
-| **Dev coordination mode** | Main agent only coordinates; code / test / audit go to independent clean subagents (tool-level enforcement) | off |
+| **Dev coordination mode** | Main agent only coordinates; dispatches independent clean subagents by change risk (tool-level enforcement) | off |
 
 The four phases run in headless subprocesses via the plugin's own scheduler: no session, no approval prompt, auditable failures.
 
@@ -120,12 +120,11 @@ daily conversation ──event-driven extract (agent idle)──▶ SQLite fact 
 
 Makes "**main agent coordinates, clean subagents do the work**" a **tool-level-enforced** reliable workflow — not dependent on the model's self-discipline.
 
-- **Main agent only coordinates**: split tasks, dispatch, accept results, integrate, report. Its code `edit`/`write` is blocked by a guard — **it cannot write code itself even if it wants to; it must dispatch a subagent** (model-agnostic; training differences are erased by the mechanism).
-- **Three independent subagent roles, no cross-contamination**:
-  - **Development**: implements code (given requirements + acceptance criteria).
-  - **Test / verification**: independently runs tests and verifies against requirements; **does not trust the developer's claims**.
-  - **Independent audit**: looks only at the code itself (correctness / edges / security), not at excuses.
-- **Clean subagent context**: no persona injection, `recall_memory` available (verified). Independent audit catches defects the main agent's self-testing misses.
+- **Main agent only coordinates**: classify risk, split tasks, dispatch, re-run/accept results, integrate, report. Its code `edit`/`write` is blocked by a guard — **it cannot write code itself even if it wants to; it must dispatch a subagent** (model-agnostic; training differences are erased by the mechanism).
+- **Risk-tiered subagent dispatch (avoids 3-way cold-start token burn on routine changes)**:
+  - **Routine changes**: dispatch **1 development subagent** to implement + add/run tests end-to-end; the main agent independently re-runs tests via `pwsh` to verify real output (**does not trust self-reports**), without spawning a separate test subagent.
+  - **High-risk / critical changes** (core architecture, protocol/security boundaries, storage migrations, cross-module refactors): after dev + tests pass, dispatch **1 independent read-only audit subagent** (fresh context, inspects only `git diff` and key changed snippets rather than re-reading the whole repo or developer excuses). A dedicated test/verification subagent can still be spawned on demand for complex or black-box verification.
+- **Clean subagent context**: no persona injection, `recall_memory` available (verified), and subagents select models proportional to task complexity. Independent read-only audit catches defects missed by self-testing.
 - **Safety trade-off**: `pwsh` stays with the **context-aware main agent** (it knows your machine); writing docs (`.md`) and office deliverables is unaffected.
 - **Toggle**: the "dev coordination mode" switch in Settings, or slash commands `/dev` (on) / `/chat` (off) — runtime effect + persisted.
 
@@ -185,7 +184,7 @@ The row installs `disabled`. Enable `doubao-memory` in **Plugins**, then configu
 | `memory.cleanup` | `true` | Clean up old schedule tasks when phases switch to the headless service |
 | `phases.*` | see [`docs/plugin-phases.md`](docs/plugin-phases.md) | Headless scheduling: dshBin / node / permissions / phase list |
 | `personaEntry.enabled` | `false` | Whether to write a lean-router AGENTS.md to the workspace root. Off by default — persona goes through the system section; the plugin no longer writes a root file DSH auto-loads |
-| `devMode.enabled` | `false` | Dev coordination mode: main agent only coordinates; code/test/audit go to independent subagents. Toggle in Settings or via `/dev` `/chat` |
+| `devMode.enabled` | `false` | Dev coordination mode: main agent only coordinates; dispatches clean subagents by risk (routine dev + self-test verified by main agent `pwsh` re-run; high-risk adds independent diff audit). Toggle in Settings or via `/dev` `/chat` |
 
 ### Placeholders
 
